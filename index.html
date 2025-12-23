@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>FAST BM Gözlem & Geri Bildirim Formu</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+<style>
+:root{
+  --bg:#F5F6FA;
+  --card:#ffffff;
+  --text:#101828;
+  --muted:#667085;
+  --border:#E4E7EC;
+  --accent:#003cbb;
+  --danger:#e30a17;
+  --warn:#ff751f;
+  --ok:#12B76A;
+  --radius:16px;
+  --shadow:0 6px 18px rgba(16,24,40,.08);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+}
+*{box-sizing:border-box}
+body{margin:0; font-family:var(--sans); background:var(--bg); color:var(--text);}
+.container{max-width:1100px; margin:0 auto; padding:20px;}
+header{background:rgba(255,255,255,.7); backdrop-filter:saturate(180%) blur(10px); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10;}
+header .inner{max-width:1100px; margin:0 auto; padding:14px 20px; display:flex; gap:12px; align-items:center; justify-content:space-between;}
+h1{font-size:18px; margin:0; letter-spacing:.2px}
+.card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow);}
+.stack{display:grid; gap:14px}
+.grid2{display:grid; gap:12px; grid-template-columns: 1fr 1fr;}
+@media (max-width: 860px){ .grid2{grid-template-columns:1fr} }
+.field{display:grid; gap:6px}
+label{font-size:12px; color:var(--muted)}
+input[type="text"], textarea{
+  width:100%; padding:10px 12px; border:1px solid var(--border);
+  border-radius:12px; outline:none; background:#fff; font-size:14px;
+}
+textarea{min-height:120px; resize:vertical}
+input:focus, textarea:focus{border-color:rgba(0,60,187,.45); box-shadow:0 0 0 4px rgba(0,60,187,.10)}
+.actions{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:flex-end}
+button{appearance:none; border:1px solid var(--border); background:#fff; color:var(--text);
+  border-radius:12px; padding:10px 12px; font-weight:600; cursor:pointer;}
+button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+button.ghost{background:transparent}
+button.danger{background:#fdf2f2; border-color:#fecdca; color:var(--danger);}
+button:active{transform:translateY(1px)}
+.iconbtn{display:inline-flex; align-items:center; gap:8px}
+.icon{width:18px; height:18px; display:inline-block}
+hr{border:none; border-top:1px solid var(--border); margin:14px 0}
+details.accordion{border:1px solid var(--border); border-radius:var(--radius); background:#fff; overflow:hidden}
+details.accordion > summary{list-style:none; padding:14px 16px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px}
+details.accordion > summary::-webkit-details-marker{display:none}
+summary .title{font-weight:800}
+summary .meta{font-size:12px; color:var(--muted)}
+summary .sectionActions{display:flex; gap:8px;}
+.chev{transition:transform .18s ease}
+details[open] .chev{transform:rotate(180deg)}
+.sectionBody{padding:0 16px 16px 16px}
+.critCard{border:1px solid var(--border); border-radius:14px; padding:14px; background:#fff; margin-top:12px;}
+.critTop{display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap;}
+.critName{font-weight:800}
+.observe{font-size:12px; color:var(--muted)}
+.pill{font-size:12px; padding:6px 10px; border-radius:999px; border:1px solid var(--border); background:#fafafa; white-space:nowrap}
+.scaleRow{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px}
+.scaleRow input{display:none}
+.scoreBtn{
+  min-width:42px; text-align:center; padding:10px 0; border-radius:12px;
+  border:1px solid var(--border); background:#fff; cursor:pointer; font-weight:800;
+  user-select:none;
+}
+.scaleRow input:checked + .scoreBtn{background:rgba(0,60,187,.10); border-color:rgba(0,60,187,.45)}
+.scaleRow .scoreBtn:hover{border-color:rgba(0,60,187,.35)}
+.selectedBox{margin-top:10px; padding:10px 12px; border-radius:12px; background:#fafafa; border:1px dashed var(--border);}
+.selectedBox .k{font-size:12px; color:var(--muted)}
+.selectedBox .v{margin-top:4px; font-size:14px}
+.critActions{margin-top:10px; display:flex; justify-content:flex-end;}
+.summaryGrid{display:grid; gap:10px; grid-template-columns: 1fr 1fr 1fr;}
+@media (max-width: 860px){ .summaryGrid{grid-template-columns:1fr} }
+.sumItem{border:1px solid var(--border); border-radius:14px; padding:12px; background:#fff}
+.sumItem h3{margin:0 0 6px 0; font-size:14px}
+.big{font-size:22px; font-weight:900; letter-spacing:.2px}
+.small{font-size:12px; color:var(--muted)}
+.state{display:inline-flex; align-items:center; gap:8px; font-weight:800}
+.dot{width:10px; height:10px; border-radius:999px; background:var(--muted)}
+.dot.ok{background:var(--ok)}
+.dot.warn{background:var(--warn)}
+.dot.bad{background:var(--danger)}
+.toast{position:fixed; right:16px; bottom:16px; max-width:360px; padding:12px 14px; border-radius:14px;
+  background:#fff; border:1px solid var(--border); box-shadow:var(--shadow); display:none; z-index:50}
+.toast.show{display:block}
+@media print {
+  header, .noPrint {display:none !important}
+  body{background:#fff}
+  .container{max-width:none; padding:0}
+  .card{box-shadow:none}
+  details.accordion{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="noPrint">
+  <div class="inner">
+    <h1>FAST BM Gözlem & Geri Bildirim Formu</h1>
+    <div class="actions">
+      <button class="iconbtn ghost" id="btnPrint" type="button" title="Yazdır">
+        <span class="icon" aria-hidden="true">🖨️</span> Yazdır
+      </button>
+      <button class="iconbtn" id="btnCopy" type="button" title="Sonucu Kopyala">
+        <span class="icon" aria-hidden="true">📋</span> Sonucu Kopyala
+      </button>
+      <button class="iconbtn primary" id="btnPDF" type="button">
+        <span class="icon" aria-hidden="true">📄</span> PDF Oluştur
+      </button>
+      <button class="iconbtn primary" id="btnCalc" type="button">
+        <span class="icon" aria-hidden="true">🧮</span> Hesapla
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container stack" id="printArea">
+  <section class="card" style="padding:16px">
+    <div class="grid2">
+      <div class="field">
+        <label>Temsilci Adı Soyadı</label>
+        <input id="repName" type="text" placeholder="Örn. Ayşe Yılmaz"/>
+      </div>
+      <div class="field">
+        <label>BM Adı Soyadı</label>
+        <input id="bmName" type="text" placeholder="Örn. Mehmet Kaya"/>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="padding:16px">
+    <div class="summaryGrid" id="summaryGrid">
+      <div class="sumItem">
+        <h3>Ziyaret Öncesi</h3>
+        <div class="big" id="preTotal">—</div>
+        <div class="small">Toplam Puan</div>
+        <div style="height:8px"></div>
+        <div class="big" id="preAvg">—</div>
+        <div class="small">Ortalama</div>
+        <div style="height:8px"></div>
+        <div class="state" id="preState"><span class="dot"></span><span>—</span></div>
+      </div>
+      <div class="sumItem">
+        <h3>Ziyaret Sonrası</h3>
+        <div class="big" id="postTotal">—</div>
+        <div class="small">Toplam Puan</div>
+        <div style="height:8px"></div>
+        <div class="big" id="postAvg">—</div>
+        <div class="small">Ortalama</div>
+        <div style="height:8px"></div>
+        <div class="state" id="postState"><span class="dot"></span><span>—</span></div>
+      </div>
+      <div class="sumItem">
+        <h3>Genel Toplam</h3>
+        <div class="big" id="allTotal">—</div>
+        <div class="small">Toplam Puan</div>
+        <div style="height:8px"></div>
+        <div class="big" id="allAvg">—</div>
+        <div class="small">Ortalama</div>
+        <div style="height:8px"></div>
+        <div class="state" id="allState"><span class="dot"></span><span>—</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stack" id="formRoot">
+    <!-- Sections injected by JS -->
+  </section>
+
+  <!-- BM Notları Alanı -->
+  <section class="card noPrint" style="padding:16px">
+    <div class="field">
+      <label>BM Notları (Opsiyonel - PDF'e eklenecek)</label>
+      <textarea id="bmNotes" placeholder="Ekstra geri bildirim, öneri veya notlar..."></textarea>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = [{"title": "Tanıtım Planlama (Ziyaretler Öncesi)", "criteria": [{"id": "sosyal_stil_belirleme", "title": "Sosyal Stil Belirleme", "observe": "Gözlemlenen / Duyulan / Sorulunca Öğrenilen", "scale": {"10": "Her ziyaret öncesi sosyal stili tanımladı", "9": "Çoğu ziyaret öncesi sosyal stili tanımladı", "8": "Bazı ziyaretler öncesi sosyal stili tanımladı", "7": "Birkaç ziyaret öncesi sosyal stil tanımladı", "6": "Ziyaretler öncesi sosyal stil tanımlayamıyor. Sorulunca çoğunu tanımlayabildi", "5": "Ziyaretler öncesi sosyal stil tanımlayamıyor. Sorulunca bazılarını tanımlayabildi", "4": "Ziyaretler öncesi sosyal stil tanımlayamıyor. Sorulunca çok azını tanımlayabildi", "3": "Ziyaretler öncesi sosyal stil tanımlayamıyor. Sorulunca bir ikisini tanımlayabildi", "2": "Ziyaretler öncesi sosyal stil tanımlayamıyor. Sorulunca da tanımlayamadı", "1": "Sosyal stiller hakkında bilgisi yok denecek kadar az"}, "feedback": {"10": "Takdir ediniz", "9": "Her ziyaret öncesi yapılmasının ziyarette uyumlu ilişki kurulması için önemini aktarınız", "8": "Her ziyaret öncesi yapılmasının ziyarette uyumlu ilişki kurulması için önemini aktarınız", "7": "Her ziyaret öncesi yapılmasının ziyarette uyumlu ilişki kurulması için önemini aktarınız", "6": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin. Sahada sosyal stillerin tanımlaması için FAST S4 Survey kullanmasını öneriniz", "5": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin. Sahada sosyal stillerin tanımlaması için FAST S4 Survey kullanmasını öneriniz", "4": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin. Sahada sosyal stillerin tanımlaması için FAST S4 Survey kullanmasını öneriniz", "3": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin. Sahada sosyal stillerin tanımlaması için FAST S4 Survey kullanmasını öneriniz", "2": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin.", "1": "Bilgi eksikliğinin nedenlerini sorgulayın. Sebepleri giderecek çözüm önerileri sunmasını isteyin"}}, {"id": "uyumlanma", "title": "Uyumlanma", "observe": "Gözlemlenen / Duyulan / Sorulunca Öğrenilen", "scale": {"10": "Her ziyaret öncesi Fast Compare'i kullanarak, uyumlanacağı davranışlarını belirledi", "9": "Çoğu ziyaret öncesi Fast Compare'i kullanarak, uyumlanacağı davranışlarını belirledi", "8": "Bazı ziyaretler öncesi Fast Compare'i kullanarak, uyumlanacağı davranışlarını belirledi", "7": "Birkaç ziyaret öncesi Fast Compare'i kullanarak, uyumlanacağı davranışlarını belirledi", "6": "FAST Compare'i kullanmıyor. Talep edilince kullanıyor", "5": "FAST Compare'i kullanmıyor. Talep edilince de bazı ziyaretler öncesi kullanıyor", "4": "FAST Compare'i kullanmıyor. Talep edilince de çok az ziyaret öncesi kullanıyor", "3": "FAST Compare'i kullanmıyor. Talep edilince de bir iki ziyaret öncesi kullanıyor", "2": "FAST Compare'i kullanmıyor.", "1": "Davranışsal uyumlanma ve FAST Compare hakkında bilgisi yok denecek kadar az"}, "feedback": {"10": "Takdir ediniz", "9": "Her ziyaret öncesi yapılmasının ziyarette uyumlu ilişki kurulması için önemini aktarınız", "8": "Her ziyaret öncesi yapılmasının ziyarette uyumlu ilişki kurulması için önemini aktarınız", "7": "Her ziyaret öncesi yapılmasının ziyarette uyumlu ilişki kurulması için önemini aktarınız", "6": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin. Sahada uyumlanmayı başarabilmesi için FAST Compare'i kullanmasını öneriniz", "5": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin. Sahada sosyal stillerin tanımlaması için FAST S4 Survey kullanmasını öneriniz", "4": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin. Sahada sosyal stillerin tanımlaması için FAST S4 Survey kullanmasını öneriniz", "3": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin. Sahada sosyal stillerin tanımlaması için FAST S4 Survey kullanmasını öneriniz", "2": "FAST eğitiminde Modül1'i (CSS) okumasını talep edin.", "1": "Bilgi eksikliğinin nedenlerini sorgulayın. Sebepleri giderecek çözüm önerileri sunmasını isteyin"}}, {"id": "renme_stili_belirleme", "title": "Öğrenme Stili Belirleme", "observe": "Gözlemlenen / Duyulan / Sorulunca Öğrenilen", "scale": {"10": "Her ziyaret öncesi öğrenme stilini tanımladı", "9": "Çoğu ziyaret öncesi öğrenme stilini tanımladı", "8": "Bazı ziyaretler öncesi öğrenme stilini tanımladı", "7": "Birkaç ziyaret öncesi öğrenme stilini tanımladı", "6": "Ziyaretler öncesi öğrenme stilini tanımlayamıyor. Sorulunca çoğunu tanımlayabildi", "5": "Ziyaretler öncesi öğrenme stilini tanımlayamıyor. Sorulunca bazılarını tanımlayabildi", "4": "Ziyaretler öncesi öğrenme stilini tanımlayamıyor. Sorulunca çok azını tanımlayabildi", "3": "Ziyaretler öncesi öğrenme stilini tanımlayamıyor. Sorulunca bir ikisini tanımlayabildi", "2": "Ziyaretler öncesi öğrenme stilini tanımlayamıyor. Sorulunca da tanımlayamadı", "1": "Öğrenme stilleri hakkında bilgisi yok denecek kadar az"}, "feedback": {"10": "Takdir ediniz", "9": "Her ziyaret öncesi yapılmasının mesajın etkili aktarılması için önemini aktarınız", "8": "Her ziyaret öncesi yapılmasının mesajın etkili aktarılması için önemini aktarınız", "7": "Her ziyaret öncesi yapılmasının mesajın etkili aktarılması için önemini aktarınız", "6": "FAST eğitiminde Modül3'ü (A-R0SS) okumasını talep edin. Sahada öğrenme stillerinin tanımlaması için FAST LSA'i kullanmasını öneriniz", "5": "FAST eğitiminde Modül3'ü (A-R0SS) okumasını talep edin. Sahada öğrenme stillerinin tanımlaması için FAST LSA'i kullanmasını öneriniz", "4": "FAST eğitiminde Modül3'ü (A-R0SS) okumasını talep edin. Sahada öğrenme stillerinin tanımlaması için FAST LSA'i kullanmasını öneriniz", "3": "FAST eğitiminde Modül3'ü (A-R0SS) okumasını talep edin. Sahada öğrenme stillerinin tanımlaması için FAST LSA'i kullanmasını öneriniz", "2": "FAST eğitiminde Modül3'ü (A-R0SS) okumasını talep edin.", "1": "Bilgi eksikliğinin nedenlerini sorgulayın. Sebepleri giderecek çözüm önerileri sunmasını isteyin"}}, {"id": "cpr_olu_turma", "title": "CPR Oluşturma", "observe": "Gözlemlenen / Duyulan / Sorulunca Öğrenilen", "scale": {"10": "Her ziyaret öncesi öğrenme stiline göre CPR oluşturdu", "9": "Çoğu ziyaret öncesi öğrenme stiline göre CPR oluşturdu", "8": "Bazı ziyaretler öncesi öğrenme stiline göre CPR oluşturdu", "7": "Birkaç ziyaret öncesi öğrenme stiline göre CPR oluşturdu", "6": "Ziyaretler öncesi öğrenme stiline göre CPR oluşturmuyor. Sorulunca çoğunda oluşturabildi", "5": "Ziyaretler öncesi öğrenme stiline göre CPR oluşturmuyor. Sorulunca bazılarında oluşturabildi", "4": "Ziyaretler öncesi öğrenme stiline göre CPR oluşturmuyor. Sorulunca çok azında oluşturabildi", "3": "Ziyaretler öncesi öğrenme stiline göre CPR oluşturmuyor. Sorulunca bir ikisinde oluşturabildi", "2": "Ziyaretler öncesi öğrenme stiline göre CPR oluşturmuyor. Sorulunca da oluşturamadı", "1": "Öğrenme stillerine göre CPR oluşturma konusu hakkında bilgisi yok denecek kadar az"}, "feedback": {"10": "Takdir ediniz", "9": "Her ziyaret öncesi yapılmasının tanıtımın verimliliği için önemini aktarınız", "8": "Her ziyaret öncesi yapılmasının tanıtımın verimliliği için önemini aktarınız", "7": "Her ziyaret öncesi yapılmasının tanıtımın verimliliği için önemini aktarınız", "6": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin. Sahada öğrenme stillerine göre CPR oluşturabilmek için FAST CPR Koçu'nu kullanmasını isteyiniz", "5": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin. Sahada öğrenme stillerine göre CPR oluşturabilmek için FAST CPR Koçu'nu kullanmasını isteyiniz", "4": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin. Sahada öğrenme stillerine göre CPR oluşturabilmek için FAST CPR Koçu'nu kullanmasını isteyiniz", "3": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin. Sahada öğrenme stillerine göre CPR oluşturabilmek için FAST CPR Koçu'nu kullanmasını isteyiniz", "2": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin.", "1": "Bilgi eksikliğinin nedenlerini sorgulayın. Sebepleri giderecek çözüm önerileri sunmasını isteyin"}}]}, {"title": "Tanıtım Gerçekleştirme (Ziyaretler Sonrası)", "criteria": [{"id": "uyumlanma", "title": "Uyumlanma", "observe": "Gözlemlenen / Duyulan / Sorulunca Öğrenilen", "scale": {"10": "Tüm ziyaretlerde uyumlu davrandı", "9": "Çoğu ziyarette uyumlu davrandı", "8": "Bazı ziyaretlerde uyumlu davrandı", "7": "Birkaç ziyarette uyumlu davrandı", "6": "Uyumlu davranamadı. Ziyaret sonrası sebeplerini açıklayabildi", "5": "Uyumlu davranamadı. Bazı ziyaretler sonrası sebeplerini açıklayabildi", "4": "Uyumlu davranamadı. Çok az ziyaret sonrası sebeplerini açıkladı", "3": "Uyumlu davranamadı. Bir iki ziyaret sonrası sebeplerini açıkladı", "2": "Uyumlu davranamadı. Hiçbir ziyaret sonrası sebeplerini açıklayamadı", "1": "Davranışsal uyumlama hakkında becerisi yok denecek kadar az"}, "feedback": {"10": "Takdir ediniz", "9": "Her ziyaret öncesi Fast Compare'i kullanarak, uyumlanacağı davranışlarını belirledi", "8": "Bazı ziyaretler öncesi Fast Compare'i kullanarak, uyumlanacağı davranışlarını belirledi", "7": "Birkaç ziyaret öncesi Fast Compare'i kullanarak, uyumlanacağı davranışlarını belirledi", "6": "FAST Compare'i kullanmıyor. Talep edilince kullanıyor", "5": "FAST Compare'i kullanmıyor. Talep edilince de bazı ziyaretler öncesi kullanıyor", "4": "FAST Compare'i kullanmıyor. Talep edilince de çok az ziyaret öncesi kullanıyor", "3": "FAST Compare'i kullanmıyor. Talep edilince de bir iki ziyaret öncesi kullanıyor", "2": "FAST Compare'i kullanmıyor.", "1": "Davranışsal uyumlanma ve FAST Compare hakkında bilgisi yok denecek kadar az"}}, {"id": "cpr_olu_turma", "title": "CPR Oluşturma", "observe": "Gözlemlenen / Duyulan / Sorulunca Öğrenilen", "scale": {"10": "Her ziyarette ziyaret öncesi öğrenme stiline göre oluşturduğu CPR'i birebir aktardı", "9": "Çoğu ziyarette, ziyaret öncesi öğrenme stiline göre oluşturduğu CPR'i birebir aktardı", "8": "Bazı ziyaretlerde, ziyaret öncesi öğrenme stiline göre oluşturduğu CPR'i birebir aktardı", "7": "Birkaç ziyarette, ziyaret öncesi öğrenme stiline göre oluşturduğu CPR'i birebir aktardı", "6": "Öğrenme stiline göre CPR aktaramadı. Ziyaret sonrası sebeplerini açıklayabildi", "5": "Öğrenme stiline göre CPR aktaramadı. Bazı ziyaretler sonrası sebeplerini açıklayabildi", "4": "Öğrenme stiline göre CPR aktaramadı. Çok az ziyaret sonrası sebeplerini açıkladı", "3": "Öğrenme stiline göre CPR aktaramadı. Bir iki ziyaret sonrası sebeplerini açıkladı", "2": "Öğrenme stiline göre CPR aktaramadı. Hiçbir ziyaret sonrası sebeplerini açıklayamadı", "1": "Öğrenme stiline göre CPR aktarımı konusunda bilgisi ve becerisi yok denecek kadar az"}, "feedback": {"10": "Takdir ediniz", "9": "Her ziyaret öncesi yapılmasının tanıtımın verimliliği için önemini aktarınız", "8": "Her ziyaret öncesi yapılmasının tanıtımın verimliliği için önemini aktarınız", "7": "Her ziyaret öncesi yapılmasının tanıtımın verimliliği için önemini aktarınız", "6": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin. Sahada öğrenme stillerinin tanımlaması için FAST LSA'i kullanmasını öneriniz. Sahada öğrenme stillerine göre CPR oluşturabilmek için FAST CPR Koçu'nu kullanmasını isteyiniz", "5": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin. Sahada öğrenme stillerinin tanımlaması için FAST LSA'i kullanmasını öneriniz. Sahada öğrenme stillerine göre CPR oluşturabilmek için FAST CPR Koçu'nu kullanmasını isteyiniz", "4": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin. Sahada öğrenme stillerinin tanımlaması için FAST LSA'i kullanmasını öneriniz. Sahada öğrenme stillerine göre CPR oluşturabilmek için FAST CPR Koçu'nu kullanmasını isteyiniz", "3": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin. Sahada öğrenme stillerinin tanımlaması için FAST LSA'i kullanmasını öneriniz. Sahada öğrenme stillerine göre CPR oluşturabilmek için FAST CPR Koçu'nu kullanmasını isteyiniz", "2": "FAST eğitiminde Modül3'ün (A-R0SS) son bölümünü okumasını talep edin.", "1": "Bilgi eksikliğinin nedenlerini sorgulayın. Sebepleri giderecek çözüm önerileri sunmasını isteyin"}}]}];
+
+const SCORE_LABELS = [
+  {min:7, label:"Başarılı", dot:"ok"},
+  {min:4, label:"Kabul Edilebilir", dot:"warn"},
+  {min:0, label:"Gelişmeli", dot:"bad"},
+];
+
+function stateFromAvg(avg) {
+  for (const s of SCORE_LABELS) if (avg >= s.min) return s;
+  return SCORE_LABELS[SCORE_LABELS.length-1];
+}
+
+function el(tag, attrs={}, children=[]) {
+  const node=document.createElement(tag);
+  Object.entries(attrs).forEach(([k,v]) => {
+    if (k==="class") node.className=v;
+    else if (k==="html") node.innerHTML=v;
+    else if (k.startsWith("on") && typeof v==="function") node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  });
+  children.forEach(ch => {
+    if (typeof ch==="string") node.appendChild(document.createTextNode(ch));
+    else if (ch) node.appendChild(ch);
+  });
+  return node;
+}
+
+function toast(msg) {
+  const t=document.getElementById("toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+function escapeHtml(str) {
+  return String(str||"").replace(/[&<>"']/g, s=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[s]));
+}
+
+function updateSelected(critId, crit) {
+  const sel = document.querySelector(`input[name="${critId}"]:checked`);
+  const boxK = document.querySelector(`[data-critid="${critId}"] .selectedBox .k`);
+  const boxV = document.getElementById(`sel_${critId}`);
+  if (!sel) {
+    boxK.textContent="Seçim yapılmadı.";
+    boxV.textContent="—";
+    return;
+  }
+  const s = sel.value;
+  const meaning = crit.scale[s] || "";
+  const fb = crit.feedback[s] || "";
+  boxK.textContent = `Seçilen Şiddet: ${s}`;
+  boxV.innerHTML = `<div><b>Açıklama:</b> ${escapeHtml(meaning)}</div><div style="margin-top:6px"><b>BM Geri Bildirim Önerisi:</b> ${escapeHtml(fb)}</div>`;
+}
+
+function clearCriterion(critId) {
+  document.querySelectorAll(`input[name="${critId}"]`).forEach(i=>i.checked=false);
+  updateSelected(critId, {});
+}
+
+function clearSection(secIdx) {
+  document.querySelectorAll(`[data-section="sec${secIdx+1}"] input[type="radio"]`).forEach(i=>i.checked=false);
+  document.querySelectorAll(`[data-section="sec${secIdx+1}"] .selectedBox .k`).forEach(k=>k.textContent="Seçim yapılmadı.");
+  document.querySelectorAll(`[data-section="sec${secIdx+1}"] .selectedBox .v`).forEach(v=>v.textContent="—");
+}
+
+function buildCriterion(secKey, crit, secIdx) {
+  const critId = `${secKey}__${crit.id}`;
+
+  const top = el("div", {class:"critTop"}, [
+    el("div", {}, [
+      el("div", {class:"critName"}, [crit.title]),
+      el("div", {class:"observe"}, [crit.observe || ""])
+    ]),
+    el("div", {class:"pill"}, ["10–1"])
+  ]);
+
+  const scaleRow = el("div", {class:"scaleRow"});
+  for (let s=10; s>=1; s--) {
+    const rid = `${critId}__${s}`;
+    const input = el("input", {type:"radio", name:critId, id:rid, value:String(s)});
+    const label = el("label", {class:"scoreBtn", for:rid, title: crit.scale[String(s)] || ""}, [String(s)]);
+    input.addEventListener("change", ()=>updateSelected(critId, crit));
+    scaleRow.appendChild(input);
+    scaleRow.appendChild(label);
+  }
+
+  const selectedBox = el("div", {class:"selectedBox"}, [
+    el("div", {class:"k"}, ["Seçim yapılmadı."]),
+    el("div", {class:"v", id:`sel_${critId}`}, ["—"])
+  ]);
+
+  const critActions = el("div", {class:"critActions"}, [
+    el("button", {class:"danger", onclick:()=>clearCriterion(critId)}, ["Temizle"])
+  ]);
+
+  const card = el("div", {class:"critCard", "data-critid":critId, "data-section":secKey}, [
+    top, scaleRow, selectedBox, critActions
+  ]);
+
+  return card;
+}
+
+function render() {
+  const root=document.getElementById("formRoot");
+  root.innerHTML="";
+  DATA.forEach((sec, idx)=>{
+    const secKey = `sec${idx+1}`;
+    const toggleBtn = el("button", {class:"ghost", onclick:()=> {
+      const details = root.querySelectorAll("details")[idx];
+      details.open = !details.open;
+    }}, [el("span", {class:"chev"}, ["▼"])," Bölümü Aç/Kapat"]);
+
+    const clearAllBtn = el("button", {class:"danger", onclick:()=>clearSection(idx)}, ["Tümünü Temizle"]);
+
+    const sectionActions = el("div", {class:"sectionActions"}, [toggleBtn, clearAllBtn]);
+
+    const details = el("details", {class:"accordion", open: idx===0}, [
+      el("summary", {}, [
+        el("div", {}, [
+          el("div", {class:"title"}, [sec.title]),
+          el("div", {class:"meta"}, ["Kriter sayısı: " + sec.criteria.length])
+        ]),
+        sectionActions
+      ]),
+      el("div", {class:"sectionBody"}, sec.criteria.map(c => buildCriterion(secKey, c, idx)))
+    ]);
+    root.appendChild(details);
+  });
+}
+
+function collectScores() {
+  const result = {
+    pre: {scores:[], total:0, avg:0, n:0},
+    post: {scores:[], total:0, avg:0, n:0},
+    all: {scores:[], total:0, avg:0, n:0},
+    missing: []
+  };
+
+  const cards=[...document.querySelectorAll(".critCard")];
+  for (const card of cards) {
+    const critId=card.getAttribute("data-critid");
+    const secKey=card.getAttribute("data-section");
+    const checked=document.querySelector(`input[name="${critId}"]:checked`);
+    if (!checked) { result.missing.push(critId); continue; }
+    const val=parseInt(checked.value,10);
+    result.all.scores.push({critId, secKey, val});
+    if (secKey==="sec1") result.pre.scores.push({val});
+    else result.post.scores.push({val});
+  }
+
+  const compute = (obj)=> {
+    obj.total = obj.scores.reduce((a,b)=>a + b.val, 0);
+    obj.n = obj.scores.length;
+    obj.avg = obj.n ? (obj.total / obj.n) : 0;
+  };
+  compute(result.pre); compute(result.post);
+  result.all.total = result.pre.total + result.post.total;
+  result.all.n = result.pre.n + result.post.n;
+  result.all.avg = result.all.n ? (result.all.total / result.all.n) : 0;
+
+  return result;
+}
+
+function setStateUI(prefix, total, avg) {
+  document.getElementById(prefix+"Total").textContent = String(total ?? 0);
+  document.getElementById(prefix+"Avg").textContent = (avg ?? 0).toFixed(2);
+  const st = stateFromAvg(avg ?? 0);
+  const wrap=document.getElementById(prefix+"State");
+  wrap.innerHTML="";
+  wrap.appendChild(el("span", {class:"dot "+st.dot}));
+  wrap.appendChild(el("span", {}, [st.label]));
+}
+
+function calc() {
+  const collected = collectScores();
+  if (collected.missing.length) {
+    const ok = window.confirm("İşaretlenmeyen kriterler var. Yine de hesaplama yapılacaktır.");
+    if (!ok) return;
+  }
+  setStateUI("pre", collected.pre.total, collected.pre.avg);
+  setStateUI("post", collected.post.total, collected.post.avg);
+  setStateUI("all", collected.all.total, collected.all.avg);
+  toast("Hesaplama tamamlandı.");
+}
+
+function getReportContent() {
+  const c = collectScores();
+  const repName = document.getElementById("repName").value.trim() || "-";
+  const bmName = document.getElementById("bmName").value.trim() || "-";
+  const bmNotes = document.getElementById("bmNotes").value.trim();
+  const preState = stateFromAvg(c.pre.avg).label;
+  const postState = stateFromAvg(c.post.avg).label;
+  const allState = stateFromAvg(c.all.avg).label;
+
+  const content = [];
+
+  // Başlık
+  content.push({
+    text: 'FAST BM Gözlem & Geri Bildirim Sonucu',
+    style: 'header',
+    margin: [0, 0, 0, 20]
+  });
+
+  // Temsilci ve BM
+  content.push({
+    text: [
+      {text: 'Temsilci: ', bold: true},
+      repName
+    ]
+  });
+  content.push({
+    text: [
+      {text: 'BM: ', bold: true},
+      bmName
+    ],
+    margin: [0, 0, 0, 20]
+  });
+
+  // Skor kutuları (estetik box)
+  content.push({
+    table: {
+      widths: ['*', '*', '*'],
+      body: [
+        [
+          {text: 'Ziyaret Öncesi', style: 'boxHeader', fillColor: '#f0f4ff'},
+          {text: 'Ziyaret Sonrası', style: 'boxHeader', fillColor: '#f0f4ff'},
+          {text: 'Genel Toplam', style: 'boxHeader', fillColor: '#e6efff'}
+        ],
+        [
+          {text: `Toplam: ${c.pre.total}\nOrtalama: ${c.pre.avg.toFixed(2)}\nDurum: ${preState}`, style: 'boxContent'},
+          {text: `Toplam: ${c.post.total}\nOrtalama: ${c.post.avg.toFixed(2)}\nDurum: ${postState}`, style: 'boxContent'},
+          {text: `Toplam: ${c.all.total}\nOrtalama: ${c.all.avg.toFixed(2)}\nDurum: ${allState}`, style: 'boxContent'}
+        ]
+      ]
+    },
+    layout: {
+      hLineWidth: () => 1,
+      vLineWidth: () => 1,
+      hLineColor: () => '#003cbb',
+      vLineColor: () => '#003cbb',
+      paddingLeft: () => 10,
+      paddingRight: () => 10,
+      paddingTop: () => 8,
+      paddingBottom: () => 8
+    },
+    margin: [0, 0, 0, 30]
+  });
+
+  // Kriter puanları + açıklama + geri bildirim
+  content.push({text: 'Kriter Puanları:', style: 'subheader', margin: [0, 0, 0, 10]});
+
+  const ul = [];
+  for (const s of c.all.scores) {
+    const crit = DATA.flatMap(sec => sec.criteria).find(cr => `${s.secKey}__${cr.id}` === s.critId);
+    if (crit) {
+      const meaning = crit.scale[String(s.val)] || "";
+      const fb = crit.feedback[String(s.val)] || "";
+      ul.push({
+        text: [
+          {text: `${crit.title}: ${s.val}`, bold: true},
+          '\nAçıklama: ' + meaning,
+          '\nBM Geri Bildirim Önerisi: ' + fb
+        ],
+        margin: [0, 5, 0, 10]
+      });
+    }
+  }
+  content.push({ul, margin: [20, 0, 0, 20]});
+
+  if (c.missing.length) {
+    content.push({
+      text: 'İşaretlenmeyen kriterler vardı.',
+      italics: true,
+      color: '#888888',
+      margin: [0, 0, 0, 20]
+    });
+  }
+
+  // BM Notları
+  if (bmNotes) {
+    content.push({text: 'BM Notları:', style: 'subheader', margin: [0, 0, 0, 10]});
+    content.push({
+      text: bmNotes,
+      margin: [20, 0, 0, 20]
+    });
+  }
+
+  return content;
+}
+
+async function copyResult() {
+  const lines = [];
+  const c = collectScores();
+  const repName = document.getElementById("repName").value.trim() || "-";
+  const bmName = document.getElementById("bmName").value.trim() || "-";
+  const bmNotes = document.getElementById("bmNotes").value.trim();
+  const preState = stateFromAvg(c.pre.avg).label;
+  const postState = stateFromAvg(c.post.avg).label;
+  const allState = stateFromAvg(c.all.avg).label;
+  const today = new Date().toLocaleDateString("tr-TR");
+
+  lines.push("FAST BM Gözlem & Geri Bildirim Sonucu");
+  lines.push("—");
+  lines.push(`Temsilci: ${repName}`);
+  lines.push(`BM: ${bmName}`);
+  lines.push("—");
+  lines.push(`Ziyaret Öncesi: Toplam=${c.pre.total} | Ortalama=${c.pre.avg.toFixed(2)} | Durum=${preState}`);
+  lines.push(`Ziyaret Sonrası: Toplam=${c.post.total} | Ortalama=${c.post.avg.toFixed(2)} | Durum=${postState}`);
+  lines.push(`Genel: Toplam=${c.all.total} | Ortalama=${c.all.avg.toFixed(2)} | Durum=${allState}`);
+  lines.push("—");
+  lines.push("Kriter Puanları:");
+  for (const s of c.all.scores) {
+    const crit = DATA.flatMap(sec => sec.criteria).find(cr => `${s.secKey}__${cr.id}` === s.critId);
+    if (crit) {
+      const meaning = crit.scale[String(s.val)] || "";
+      const fb = crit.feedback[String(s.val)] || "";
+      lines.push(`- ${crit.title}: ${s.val}`);
+      lines.push(`  Açıklama: ${meaning}`);
+      lines.push(`  BM Geri Bildirim Önerisi: ${fb}`);
+    }
+  }
+  if (c.missing.length) {
+    lines.push("—");
+    lines.push("İşaretlenmeyen kriterler vardı.");
+  }
+  if (bmNotes) {
+    lines.push("—");
+    lines.push("BM Notları:");
+    lines.push(bmNotes);
+  }
+  lines.push("—");
+  lines.push(`Rapor Tarihi: ${today}`);
+
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    toast("Sonuç panoya kopyalandı.");
+  } catch(e) {
+    toast("Kopyalanamadı. Tarayıcı izinlerini kontrol edin.");
+  }
+}
+
+function generatePDF() {
+  const content = getReportContent();
+
+  const docDefinition = {
+    pageSize: 'A4',
+    pageMargins: [40, 80, 40, 60],
+    header: {
+      columns: [
+        {},
+        {
+          text: `Rapor Tarihi: ${new Date().toLocaleDateString("tr-TR")}`,
+          alignment: 'right',
+          margin: [0, 40, 40, 0],
+          fontSize: 10,
+          color: '#666666'
+        }
+      ]
+    },
+    content: content,
+    styles: {
+      header: {
+        fontSize: 18,
+        bold: true,
+        color: '#003cbb',
+        alignment: 'center'
+      },
+      subheader: {
+        fontSize: 14,
+        bold: true,
+        margin: [0, 20, 0, 10]
+      },
+      boxHeader: {
+        fontSize: 12,
+        bold: true,
+        alignment: 'center',
+        color: '#003cbb'
+      },
+      boxContent: {
+        fontSize: 12,
+        alignment: 'center'
+      }
+    },
+    defaultStyle: {
+      fontSize: 12,
+      lineHeight: 1.5
+    }
+  };
+
+  pdfMake.createPdf(docDefinition).download('FAST_BM_GeriBildirim_Sonucu.pdf');
+  toast("PDF oluşturuldu ve indirildi.");
+}
+
+document.getElementById("btnCalc").addEventListener("click", calc);
+document.getElementById("btnPrint").addEventListener("click", ()=>window.print());
+document.getElementById("btnCopy").addEventListener("click", copyResult);
+document.getElementById("btnPDF").addEventListener("click", generatePDF);
+
+render();
+</script>
+</body>
+</html>
